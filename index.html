@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- iPad/iPhoneでホーム画面からフルスクリーン起動（アプリ化）するための設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Lesson 9">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Lesson 9: Our Lost Friend - 学習アプリ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* フラッシュカードの3D反転アニメーション */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #10b981;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-3">
+                <span class="bg-emerald-900 text-emerald-100 text-xs font-bold px-2.5 py-1 rounded-full">Lesson 9</span>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight">Our Lost Friend</h1>
+            </div>
+            <!-- 全体進捗 -->
+            <div class="flex items-center space-x-2 text-xs sm:text-sm bg-emerald-800/60 px-3 py-1.5 rounded-full">
+                <i data-lucide="award" class="w-4 h-4 text-yellow-300"></i>
+                <span>習得単語: <strong id="mastered-count">0</strong> / <span id="total-vocab-count">0</span></span>
+            </div>
+        </div>
+        <!-- ナビゲーションタブ -->
+        <nav class="bg-emerald-800/80 border-t border-emerald-600">
+            <div class="max-w-4xl mx-auto flex">
+                <button onclick="switchTab('vocab')" id="tab-vocab" class="flex-1 py-3 px-2 text-sm font-medium flex items-center justify-center space-x-1.5 border-b-2 border-white text-white transition-colors">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span>単語・熟語</span>
+                </button>
+                <button onclick="switchTab('reading')" id="tab-reading" class="flex-1 py-3 px-2 text-sm font-medium flex items-center justify-center space-x-1.5 border-b-2 border-transparent text-emerald-100 hover:text-white transition-colors">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>本文・WPM計測</span>
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="flex-1 py-3 px-2 text-sm font-medium flex items-center justify-center space-x-1.5 border-b-2 border-transparent text-emerald-100 hover:text-white transition-colors">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>TF問題</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6">
+
+        <!-- ==================== 1. 単語・熟語セクション ==================== -->
+        <section id="section-vocab" class="space-y-6">
+            <!-- セクション選択フィルター & モード切替 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterVocab('all')" class="filter-btn bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition" data-sec="all">すべて</button>
+                    <button onclick="filterVocab('1')" class="filter-btn bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition" data-sec="1">Sec 1</button>
+                    <button onclick="filterVocab('2')" class="filter-btn bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition" data-sec="2">Sec 2</button>
+                    <button onclick="filterVocab('3')" class="filter-btn bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition" data-sec="3">Sec 3</button>
+                    <button onclick="filterVocab('4')" class="filter-btn bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition" data-sec="4">Sec 4</button>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="toggleVocabView('card')" id="btn-view-card" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-100 text-emerald-800 flex items-center space-x-1">
+                        <i data-lucide="square" class="w-3.5 h-3.5"></i><span>カード</span>
+                    </button>
+                    <button onclick="toggleVocabView('list')" id="btn-view-list" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 flex items-center space-x-1">
+                        <i data-lucide="list" class="w-3.5 h-3.5"></i><span>一覧</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- カード表示エリア -->
+            <div id="vocab-card-view" class="space-y-6">
+                <div class="flex justify-between items-center text-sm text-gray-500 px-2">
+                    <span id="card-progress">1 / 10</span>
+                    <button onclick="shuffleCards()" class="flex items-center space-x-1 text-emerald-600 hover:text-emerald-700 font-medium">
+                        <i data-lucide="shuffle" class="w-4 h-4"></i>
+                        <span>シャッフル</span>
+                    </button>
+                </div>
+
+                <!-- フラッシュカード本体 -->
+                <div class="perspective-1000 w-full max-w-lg mx-auto h-72 sm:h-80 cursor-pointer" onclick="flipCard()">
+                    <div id="flashcard-inner" class="relative w-full h-full transform-style-3d">
+                        <!-- 表面 (英語) -->
+                        <div class="absolute inset-0 backface-hidden bg-white rounded-3xl shadow-lg border border-gray-100 p-8 flex flex-col items-center justify-center text-center">
+                            <span id="card-sec-badge" class="absolute top-5 left-5 bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1 rounded-full">Section 1</span>
+                            <span id="card-pos" class="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">名</span>
+                            <h2 id="card-word" class="text-3xl sm:text-4xl font-bold text-gray-800 mb-3">statue</h2>
+                            <p id="card-pron" class="text-sm sm:text-base text-gray-500 font-mono">/stǽtʃuː/</p>
+                            <p class="absolute bottom-5 text-xs text-gray-400 flex items-center space-x-1">
+                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                <span>タップして意味を表示</span>
+                            </p>
+                        </div>
+                        <!-- 裏面 (日本語・類義語など) -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-emerald-600 text-white rounded-3xl shadow-lg p-8 flex flex-col items-center justify-center text-center">
+                            <span class="absolute top-5 left-5 bg-emerald-700/80 text-emerald-100 text-xs font-semibold px-2.5 py-1 rounded-full">意味</span>
+                            <h3 id="card-meaning" class="text-2xl sm:text-3xl font-bold mb-4">像、彫像</h3>
+                            <p id="card-note" class="text-sm text-emerald-100 bg-emerald-700/50 px-4 py-2 rounded-xl hidden"></p>
+                            <p class="absolute bottom-5 text-xs text-emerald-200">タップして英語に戻る</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- カード操作ボタン -->
+                <div class="flex items-center justify-center space-x-3 sm:space-x-6 max-w-lg mx-auto">
+                    <button onclick="prevCard()" class="p-3.5 rounded-full bg-white shadow-sm border border-gray-200 text-gray-600 hover:bg-gray-50 active:scale-95 transition">
+                        <i data-lucide="chevron-left" class="w-6 h-6"></i>
+                    </button>
+                    <button onclick="toggleMastered()" id="btn-mastered" class="flex-1 py-3.5 px-6 rounded-2xl bg-white shadow-sm border border-gray-200 text-gray-700 font-semibold flex items-center justify-center space-x-2 hover:bg-gray-50 active:scale-95 transition">
+                        <i data-lucide="check" class="w-5 h-5"></i>
+                        <span>覚えた！</span>
+                    </button>
+                    <button onclick="nextCard()" class="p-3.5 rounded-full bg-white shadow-sm border border-gray-200 text-gray-600 hover:bg-gray-50 active:scale-95 transition">
+                        <i data-lucide="chevron-right" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 一覧表示エリア -->
+            <div id="vocab-list-view" class="hidden bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
+                                <th class="py-3 px-4 w-12 text-center">済</th>
+                                <th class="py-3 px-4">Sec</th>
+                                <th class="py-3 px-4">単語・表現</th>
+                                <th class="py-3 px-4">品詞</th>
+                                <th class="py-3 px-4">意味・備考</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vocab-table-body" class="divide-y divide-gray-100 text-sm">
+                            <!-- JSで描画 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 本文・WPM計測セクション ==================== -->
+        <section id="section-reading" class="hidden space-y-6">
+            <!-- WPM計測タイマーパネル -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-100 sticky top-[108px] z-40">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-emerald-800 flex items-center space-x-1.5">
+                            <i data-lucide="timer" class="w-4 h-4"></i>
+                            <span>WPM（読む速さ）計測</span>
+                        </h2>
+                        <p class="text-xs text-gray-500 mt-0.5">約750語で計算しています（教科書の表に準拠）</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="text-2xl font-mono font-bold text-gray-800 bg-gray-100 px-4 py-1.5 rounded-xl" id="timer-display">00:00</div>
+                        <button onclick="toggleTimer()" id="btn-timer" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl font-semibold text-sm shadow-sm active:scale-95 transition flex items-center space-x-1.5">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span>スタート</span>
+                        </button>
+                        <button onclick="resetTimer()" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition" title="リセット">
+                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <!-- ツールバー（和訳一括切替・メモ一括切替） -->
+                <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+                    <button onclick="toggleAllTranslations()" id="btn-toggle-all-ja" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition flex items-center space-x-1.5">
+                        <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                        <span>すべての和訳を表示</span>
+                    </button>
+                    <button onclick="toggleAllNotes()" id="btn-toggle-all-notes" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition flex items-center space-x-1.5">
+                        <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>
+                        <span>メモ欄をすべて開く</span>
+                    </button>
+                    <button onclick="toggleDrawMode()" id="btn-toggle-draw" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center space-x-1.5">
+                        <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                        <span>書き込みモード</span>
+                    </button>
+                </div>
+                <!-- 手書きツールバー（書き込みモード時のみ表示） -->
+                <div id="draw-toolbar" class="hidden mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-indigo-700 mr-1">ペン:</span>
+                    <button onclick="setDrawTool('pen', '#1f2937')" class="draw-tool-btn w-6 h-6 rounded-full bg-gray-800 border-2 border-indigo-500 transition hover:scale-110" title="黒ペン"></button>
+                    <button onclick="setDrawTool('pen', '#dc2626')" class="draw-tool-btn w-6 h-6 rounded-full bg-red-600 border-2 border-transparent transition hover:scale-110" title="赤ペン"></button>
+                    <button onclick="setDrawTool('pen', '#2563eb')" class="draw-tool-btn w-6 h-6 rounded-full bg-blue-600 border-2 border-transparent transition hover:scale-110" title="青ペン"></button>
+                    <button onclick="setDrawTool('highlighter', '#fde047')" class="draw-tool-btn px-2 py-1 rounded-lg bg-yellow-300 text-yellow-900 border-2 border-transparent text-xs font-bold hover:bg-yellow-400 transition" title="蛍光ペン">蛍光</button>
+                    <div class="w-px h-5 bg-gray-200 mx-1"></div>
+                    <button onclick="setDrawTool('eraser')" class="draw-tool-btn px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 border-2 border-transparent text-xs font-medium hover:bg-gray-200 transition flex items-center space-x-1">
+                        <i data-lucide="eraser" class="w-3.5 h-3.5"></i><span>消しゴム</span>
+                    </button>
+                    <div class="w-px h-5 bg-gray-200 mx-1"></div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="text-xs text-gray-500">太さ</span>
+                        <div class="flex items-center space-x-1">
+                            <button onclick="setDrawSize(2)" data-size="2" class="size-preset-btn px-1.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 transition">2</button>
+                            <button onclick="setDrawSize(3)" data-size="3" class="size-preset-btn px-1.5 py-0.5 rounded-md text-xs font-medium bg-indigo-600 text-white transition">3</button>
+                            <button onclick="setDrawSize(10)" data-size="10" class="size-preset-btn px-1.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 transition">10</button>
+                            <button onclick="setDrawSize(15)" data-size="15" class="size-preset-btn px-1.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 transition">15</button>
+                        </div>
+                        <input id="draw-size-slider" type="range" min="1" max="30" value="3" oninput="setDrawSize(this.value)" class="w-20 accent-indigo-600 cursor-pointer">
+                        <span id="draw-size-label" class="text-xs font-mono text-gray-600 w-7 text-right">3px</span>
+                    </div>
+                    <button onclick="clearCanvas()" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-medium hover:bg-red-100 transition flex items-center space-x-1 ml-auto">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>全消去</span>
+                    </button>
+                </div>
+                <!-- 計測結果バナー -->
+                <div id="wpm-result" class="hidden mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <div>
+                        <span class="font-bold text-emerald-800">計測結果: <span id="wpm-score" class="text-lg">0</span> WPM</span>
+                        <span class="ml-2 text-emerald-700" id="wpm-rank"></span>
+                    </div>
+                    <span class="text-xs text-emerald-600">所要時間: <span id="wpm-seconds">0</span>秒</span>
+                </div>
+            </div>
+
+            <!-- 本文エリア -->
+            <div id="reading-paper" class="relative bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-gray-100 space-y-6 text-gray-800 leading-relaxed sm:text-lg overflow-hidden">
+                <!-- 手書きノート用キャンバス（本文の上に重ねる） -->
+                <canvas id="note-canvas" class="absolute inset-0 z-20 pointer-events-none mix-blend-multiply"></canvas>
+                <div class="relative z-10 border-b border-gray-100 pb-4">
+                    <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Lesson 9</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Our Lost Friend</h2>
+                    <p class="text-xs text-gray-400 mt-2">※各段落の下にあるボタンから日本語訳やメモが使えます。また、<strong>英文をドラッグ・選択すると「選択部分を和訳」</strong>できます。</p>
+                </div>
+
+                <!-- 段落ごとにJSで描画（英文・和訳・メモ欄） -->
+                <div id="reading-paragraphs" class="relative z-10 space-y-6"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. TF問題セクション ==================== -->
+        <section id="section-quiz" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-800">TF Questions</h2>
+                        <p class="text-xs sm:text-sm text-gray-500">本文の内容に合っていれば T (True)、間違っていれば F (False) を選びましょう。</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-gray-400">スコア</span>
+                        <div class="text-2xl font-bold text-emerald-600"><span id="quiz-score">0</span> / 5</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="quiz-container" class="space-y-4">
+                <!-- JSで描画 -->
+            </div>
+
+            <div class="text-center pt-2">
+                <button onclick="resetQuiz()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2.5 px-6 rounded-xl text-sm transition">
+                    問題をリセットする
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="text-center py-6 text-xs text-gray-400">
+        Lesson 9: Our Lost Friend 学習アプリ
+    </footer>
+
+    <!-- 選択テキスト用フローティングメニュー（選択部分の下に表示） -->
+    <div id="selection-toolbar" class="hidden fixed z-50 bg-gray-900/95 backdrop-blur text-white text-xs font-bold px-2 py-1.5 rounded-full shadow-xl flex items-center space-x-1.5 border border-gray-700">
+        <button id="selection-translate-btn" class="hover:bg-gray-700 px-2.5 py-1 rounded-full flex items-center space-x-1 transition active:scale-95">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-300"></i>
+            <span>和訳</span>
+        </button>
+        <div class="w-px h-4 bg-gray-600"></div>
+        <div class="flex items-center space-x-1 px-1">
+            <button onclick="addMarker('yellow')" title="黄色マーカー" class="w-5 h-5 rounded-full bg-yellow-300 border border-yellow-100 hover:scale-110 transition active:scale-95"></button>
+            <button onclick="addMarker('pink')" title="ピンクマーカー" class="w-5 h-5 rounded-full bg-pink-300 border border-pink-100 hover:scale-110 transition active:scale-95"></button>
+            <button onclick="addMarker('blue')" title="水色マーカー" class="w-5 h-5 rounded-full bg-sky-300 border border-sky-100 hover:scale-110 transition active:scale-95"></button>
+        </div>
+    </div>
+
+    <!-- 選択テキスト和訳ポップアップ（モーダル） -->
+    <div id="selection-translate-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 animate-fade-in">
+            <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="languages" class="w-4 h-4 text-emerald-200"></i>
+                    <h3 class="font-bold text-sm">選択部分の和訳</h3>
+                </div>
+                <button onclick="closeSelectionModal()" class="text-emerald-200 hover:text-white p-1 rounded-full hover:bg-emerald-600 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <div class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">選択した英文</div>
+                    <p id="selected-en-text" class="text-sm font-medium text-gray-800 bg-gray-50 p-3 rounded-xl border border-gray-100 leading-relaxed max-h-28 overflow-y-auto"></p>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider mb-1">日本語訳・解説</div>
+                    <div id="selected-ja-result" class="text-sm text-gray-800 bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-100 leading-relaxed min-h-[72px] flex items-center justify-center">
+                        <!-- ローディング or 結果 -->
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
+                <button onclick="closeSelectionModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-xl transition">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 単語データ (教科書のSection 1〜4から抽出) ---
+        const vocabData = [
+            // Section 1
+            { id: 1, sec: '1', word: 'Easter Island', pron: '/íːstər áɪlənd/', pos: '名', meaning: 'イースター島', note: '' },
+            { id: 2, sec: '1', word: 'Rapa Nui', pron: '/rɑ́ːpə núːi/', pos: '名', meaning: 'ラパ・ヌイ', note: 'イースター島の現地語名' },
+            { id: 3, sec: '1', word: 'giant', pron: '/dʒáɪənt/', pos: '形', meaning: '巨大な', note: '' },
+            { id: 4, sec: '1', word: 'statue', pron: '/stǽtʃuː/', pos: '名', meaning: '像、彫像', note: '' },
+            { id: 5, sec: '1', word: 'moai', pron: '/móuài/', pos: '名', meaning: 'モアイ', note: '南太平洋のイースター島にある巨大石像' },
+            { id: 6, sec: '1', word: 'the British Museum', pron: '', pos: '名', meaning: '大英博物館', note: '' },
+            { id: 7, sec: '1', word: 'steal', pron: '/stíːl/', pos: '動', meaning: '〜を盗む', note: 'steal - stole - stolen' },
+            { id: 8, sec: '1', word: 'islander', pron: '/áɪləndər/', pos: '名', meaning: '島民', note: '' },
+            { id: 9, sec: '1', word: 'crew', pron: '/krúː/', pos: '名', meaning: '乗組員', note: '' },
+            { id: 10, sec: '1', word: 'scatter', pron: '/skǽtər/', pos: '動', meaning: '〜を散らす、散らばる', note: '' },
+            { id: 11, sec: '1', word: 'hillside', pron: '/hílsàɪd/', pos: '名', meaning: '丘の斜面', note: '' },
+            { id: 12, sec: '1', word: 'height', pron: '/háɪt/', pos: '名', meaning: '高さ、身長', note: '形: high' },
+            { id: 13, sec: '1', word: '(be) in ~ condition', pron: '', pos: '熟語', meaning: '〜の状態である', note: '' },
+            { id: 14, sec: '1', word: 'permission', pron: '/pərmíʃən/', pos: '名', meaning: '許可、許し', note: '動: permit' },
+            { id: 15, sec: '1', word: 'in short', pron: '', pos: '熟語', meaning: '要するに、手短に言えば', note: '≒ in a word' },
+            { id: 16, sec: '1', word: 'Queen Victoria', pron: '/kwíːn vɪktɔ́ːriə/', pos: '名', meaning: 'ヴィクトリア女王', note: '1819-1901' },
+            { id: 17, sec: '1', word: 'be known as ~', pron: '', pos: '熟語', meaning: '〜として知られている', note: '≒ be remembered as ~' },
+            { id: 18, sec: '1', word: 'Hoa Hakananai\'a', pron: '/hóuə hὰkənənáiə/', pos: '名', meaning: 'ホア・ハカナナイア', note: '「失われた友」の意味' },
+            { id: 19, sec: '1', word: 'take a new turn', pron: '', pos: '熟語', meaning: '新たな展開を見せる', note: '≒ go in a new direction' },
+            { id: 20, sec: '1', word: 'gain', pron: '/géɪn/', pos: '動', meaning: '〜を得る、獲得する', note: '' },
+            { id: 21, sec: '1', word: 'gain control of ~', pron: '', pos: '熟語', meaning: '〜の支配権を得る', note: '≒ take over ~' },
+            { id: 22, sec: '1', word: 'Chile', pron: '/tʃíli/', pos: '名', meaning: 'チリ', note: '' },
+            { id: 23, sec: '1', word: 'bring ~ back', pron: '', pos: '熟語', meaning: '〜を連れ戻す、持ち帰る', note: '≒ get ~ back' },
+            { id: 24, sec: '1', word: 'delegation', pron: '/dèləgéɪʃən/', pos: '名', meaning: '代表団', note: '動: delegate' },
+
+            // Section 2
+            { id: 25, sec: '2', word: 'immediately', pron: '/ɪmíːdiətli/', pos: '副', meaning: 'すぐに、直ちに', note: '形: immediate' },
+            { id: 26, sec: '2', word: 'soul', pron: '/sóul/', pos: '名', meaning: '魂、精神', note: '' },
+            { id: 27, sec: '2', word: 'attraction', pron: '/ətrǽkʃən/', pos: '名', meaning: '名所、人を引きつけるもの', note: '動: attract' },
+            { id: 28, sec: '2', word: 'embodiment', pron: '/ɪmbɑ́dimənt/', pos: '名', meaning: '具現、体現', note: '動: embody' },
+            { id: 29, sec: '2', word: 'ancestor', pron: '/ǽnsestər/', pos: '名', meaning: '祖先、先祖', note: '対: descendant' },
+            { id: 30, sec: '2', word: 'socket', pron: '/sɑ́kət/', pos: '名', meaning: 'くぼみ、穴（眼窩など）', note: '' },
+            { id: 31, sec: '2', word: 'legend', pron: '/lédʒənd/', pos: '名', meaning: '伝説', note: '形: legendary' },
+            { id: 32, sec: '2', word: 'coral', pron: '/kɔ́ːrəl/', pos: '名', meaning: 'サンゴ', note: '' },
+            { id: 33, sec: '2', word: 'insert', pron: '/ɪnsə́ːrt/', pos: '動', meaning: '〜を挿入する、はめ込む', note: '名: insertion' },
+            { id: 34, sec: '2', word: 'come to life', pron: '', pos: '熟語', meaning: '生き返る、命を吹き込まれる', note: '≒ become alive' },
+            { id: 35, sec: '2', word: 'ambassador', pron: '/æmbǽsədər/', pos: '名', meaning: '大使', note: '' },
+            { id: 36, sec: '2', word: 'Great Britain', pron: '/gréɪt brítən/', pos: '名', meaning: 'イギリス、英国', note: '' },
+
+            // Section 3
+            { id: 37, sec: '3', word: 'discuss', pron: '/dɪskʌ́s/', pos: '動', meaning: '〜について話し合う、議論する', note: '名: discussion / ≒ talk about ~' },
+            { id: 38, sec: '3', word: 'proposal', pron: '/prəpóuzəl/', pos: '名', meaning: '提案', note: '動: propose' },
+            { id: 39, sec: '3', word: 'loan', pron: '/lóun/', pos: '名', meaning: '貸与、貸し出し', note: '' },
+            { id: 40, sec: '3', word: 'permanently', pron: '/pə́ːrmənəntli/', pos: '副', meaning: '永久に、恒久的に', note: '形: permanent' },
+            { id: 41, sec: '3', word: 'deny', pron: '/dɪnáɪ/', pos: '動', meaning: '〜を否定する', note: '名: denial' },
+            { id: 42, sec: '3', word: 'point of view', pron: '', pos: '熟語', meaning: '観点、視点', note: '' },
+            { id: 43, sec: '3', word: 'good reasons', pron: '', pos: '熟語', meaning: 'もっともな理由', note: '≒ valid reasons' },
+            { id: 44, sec: '3', word: 'controlled', pron: '/kəntróuld/', pos: '形', meaning: '管理された、制御された', note: '動: control' },
+            { id: 45, sec: '3', word: 'environmental', pron: '/ɪnvàɪərənméntəl/', pos: '形', meaning: '環境の', note: '名: environment' },
+            { id: 46, sec: '3', word: 'remote', pron: '/rɪmóut/', pos: '形', meaning: '遠く離れた、へんぴな', note: '' },
+            { id: 47, sec: '3', word: 'scholar', pron: '/skɑ́lər/', pos: '名', meaning: '学者', note: '' },
+            { id: 48, sec: '3', word: 'access', pron: '/ǽkses/', pos: '名', meaning: '接近、利用する機会', note: '動: access' },
+            { id: 49, sec: '3', word: 'argue', pron: '/ɑ́ːrgjuː/', pos: '動', meaning: '主張する、議論する', note: '名: argument' },
+            { id: 50, sec: '3', word: 'heritage', pron: '/hérətɪdʒ/', pos: '名', meaning: '遺産', note: '' },
+            { id: 51, sec: '3', word: 'object', pron: '/ɑ́bdʒekt/', pos: '名', meaning: '物、対象物', note: '' },
+            { id: 52, sec: '3', word: 'the fact remains that ~', pron: '', pos: '熟語', meaning: '〜という事実は変わらない', note: '≒ it is still true that ~' },
+            { id: 53, sec: '3', word: 'against one\'s will', pron: '', pos: '熟語', meaning: '〜の意思に反して', note: '≒ without one\'s permission' },
+
+            // Section 4
+            { id: 54, sec: '4', word: 'critic', pron: '/krítɪk/', pos: '名', meaning: '批評家、批判する人', note: '動: criticize' },
+            { id: 55, sec: '4', word: 'artwork', pron: '/ɑ́ːrtwə̀ːrk/', pos: '名', meaning: '美術品、芸術作品', note: '' },
+            { id: 56, sec: '4', word: 'colonial', pron: '/kəlóuniəl/', pos: '形', meaning: '植民地の、植民地時代の', note: '名: colony' },
+            { id: 57, sec: '4', word: 'Parthenon Marbles', pron: '/pɑ́ːrθənɑ̀n mɑ́ːrbəlz/', pos: '名', meaning: 'パルテノン・マーブル', note: 'パルテノン神殿を飾った彫刻作品' },
+            { id: 58, sec: '4', word: 'Rosetta Stone', pron: '/rouzétə stóun/', pos: '名', meaning: 'ロゼッタ・ストーン', note: 'エジプト文字解読の鍵となった石碑' },
+            { id: 59, sec: '4', word: 'Benin Bronzes', pron: '/bəníːn brɑ́nzɪz/', pos: '名', meaning: 'ベニン・ブロンズ', note: '現在のナイジェリアの王宮にあった装飾板や彫刻' },
+            { id: 60, sec: '4', word: 'present-day', pron: '/prézəntdéɪ/', pos: '形', meaning: '現在の、現代の', note: '' },
+            { id: 61, sec: '4', word: 'Nigeria', pron: '/naɪdʒíəriə/', pos: '名', meaning: 'ナイジェリア', note: '' },
+            { id: 62, sec: '4', word: 'some', pron: '', pos: '副', meaning: '約〜、およそ〜', note: '≒ about' },
+            { id: 63, sec: '4', word: 'precedent', pron: '/présədənt/', pos: '名', meaning: '前例、先例', note: '' },
+            { id: 64, sec: '4', word: 'rightful', pron: '/ráɪtfəl/', pos: '形', meaning: '正当な、本来の', note: '' },
+            { id: 65, sec: '4', word: 'priceless', pron: '/práɪsləs/', pos: '形', meaning: '非常に貴重な、値打ちがつけられない', note: '' },
+            { id: 66, sec: '4', word: 'one can argue that ~', pron: '', pos: '熟語', meaning: '〜だと主張することもできる', note: '≒ it is possible to argue that ~' },
+            { id: 67, sec: '4', word: 'entire', pron: '/ɪntáɪər/', pos: '形', meaning: '全体の、すべての', note: '副: entirely' },
+            { id: 68, sec: '4', word: 'display', pron: '/dɪspléɪ/', pos: '動', meaning: '〜を展示する、陳列する', note: '名: display' },
+            { id: 69, sec: '4', word: 'a large number of ~', pron: '', pos: '熟語', meaning: '多数の〜', note: '≒ a great many ~' },
+            { id: 70, sec: '4', word: 'desire', pron: '/dɪzáɪər/', pos: '名', meaning: '願望、切望', note: '動: desire' }
+        ];
+
+        // --- TF問題データ (教科書99ページ) ---
+        const quizData = [
+            {
+                id: 1,
+                question: 'The Rapa Nui people gave a statue to England as a gift.',
+                answer: false,
+                explanation: '誤り(F)。ラパ・ヌイの人々が贈ったのではなく、イギリスの船の乗組員が許可なく盗み、ヴィクトリア女王への贈り物としてイギリスに持ち帰りました。'
+            },
+            {
+                id: 2,
+                question: 'A delegation of the Rapa Nui people went to the British Museum to put eyes into the statue\'s eye sockets.',
+                answer: false,
+                explanation: '誤り(F)。目を入れるためではなく、ホア・ハカナナイア（Lost Friend）をイースター島に返還してもらうよう大英博物館にお願いしに行きました。'
+            },
+            {
+                id: 3,
+                question: 'The British Museum didn\'t agree to return Hoa Hakananai\'a permanently.',
+                answer: true,
+                explanation: '正しい(T)。博物館は「貸与(loan)」として戻すことは提案しましたが、永久に(permanently)返還することは拒否しました。'
+            },
+            {
+                id: 4,
+                question: 'There are many stolen artworks displayed in the British Museum.',
+                answer: true,
+                explanation: '正しい(T)。植民地時代に許可なく持ち去られた多くの美術品（パルテノン・マーブル、ロゼッタ・ストーン、ベニン・ブロンズなど）が大英博物館にはあります。'
+            },
+            {
+                id: 5,
+                question: 'The British Museum is looking for the rightful owner of Hoa Hakananai\'a.',
+                answer: false,
+                explanation: '誤り(F)。ホア・ハカナナイアが許可なく島から持ち去られたことは博物館も否定しておらず、持ち主を探しているわけではありません。'
+            }
+        ];
+
+        // --- 状態管理 ---
+        let currentSection = 'all';
+        let filteredVocab = [...vocabData];
+        let currentCardIndex = 0;
+        let isFlipped = false;
+        let masteredSet = new Set(JSON.parse(localStorage.getItem('lesson9_mastered') || '[]'));
+
+        // WPMタイマー用
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let isTimerRunning = false;
+        const APPROX_WORDS = 750; // 教科書の目安（501~600秒で約80w/m, 300~400秒で約125w/mより逆算）
+
+        // TF問題用
+        let quizAnswers = {};
+
+        // --- 本文データ（英文・日本語訳） ---
+        const readingParagraphs = [
+            {
+                id: 1,
+                secDivider: false,
+                en: "Easter Island (Rapa Nui) is famous for giant statues called moai. But did you know that the most famous statue is in the British Museum? Moreover, it was stolen from the islanders. Here is the story.",
+                ja: "イースター島（ラパ・ヌイ）はモアイと呼ばれる巨大な像で有名です。しかし、最も有名な像が大英博物館にあることを知っていましたか？しかも、それは島民から盗まれたものなのです。そのお話をご紹介します。"
+            },
+            {
+                id: 2,
+                secDivider: false,
+                en: "The story began when a British ship arrived at Easter Island in 1868. The crew saw huge statues scattered on a hillside. Most of the statues were damaged, but there was one smaller statue, about 2.4 meters in height, in perfect condition.",
+                ja: "その物語は1868年にイギリスの船がイースター島に到着したことから始まりました。乗組員たちは丘の斜面に巨大な像が散らばっているのを見ました。ほとんどの像は損傷していましたが、高さ約2.4メートルの少し小さめの像が1体、完璧な状態で残っていました。"
+            },
+            {
+                id: 3,
+                secDivider: false,
+                en: "The crew took the statue without asking permission from the islanders. In short, they stole it. They brought it to England as a gift for Queen Victoria, who donated it to the British Museum. It is known as Hoa Hakananai'a, Rapa Nui words which can be translated as \"Lost Friend.\"",
+                ja: "乗組員たちは島民に許可を求めずにその像を持ち去りました。要するに、盗んだのです。彼らはそれをヴィクトリア女王への贈り物としてイギリスに持ち帰り、女王は大英博物館に寄贈しました。その像はホア・ハカナナイアとして知られており、ラパ・ヌイ語で「失われた友」と訳すことができます。"
+            },
+            {
+                id: 4,
+                secDivider: false,
+                en: "About 150 years later, the story took a new turn. In 2017, the Rapa Nui people gained control of their land, which had been part of Chile since 1888. One of the first things they did was to try to bring Hoa Hakananai'a back to Easter Island. They formed a delegation to ask the British Museum to let their Lost Friend come home.",
+                ja: "それから約150年後、物語は新たな展開を見せました。2017年、ラパ・ヌイの人々は1888年からチリの一部であった自分たちの土地の支配権を取り戻したのです。彼らが最初に行ったことの一つが、ホア・ハカナナイアをイースター島に連れ戻そうとすることでした。彼らは大英博物館に「失われた友」を故郷に帰してほしいと頼むため、代表団を結成しました。"
+            },
+            {
+                id: 5,
+                secDivider: true,
+                en: "In November 2018, the delegation of the Rapa Nui people arrived in London to look for Hoa Hakananai'a. They went immediately to the British Museum. When they found him, they were deeply moved. For them, he represents the living soul of the island. They said, \"He is not just a rock; he's our brother.\"",
+                ja: "2018年11月、ラパ・ヌイの人々の代表団はホア・ハカナナイアを探すためにロンドンに到着しました。彼らはすぐに大英博物館へ向かいました。彼を見つけたとき、彼らは深く感動しました。彼らにとって、彼は島の生きた魂を象徴しているのです。彼らは「彼は単なる岩ではない。私たちの兄弟なのだ」と言いました。"
+            },
+            {
+                id: 6,
+                secDivider: false,
+                en: "A member of the delegation explained, \"For the museum, Hoa Hakananai'a is just an attraction. But for us, he is one of our family. Once eyes are added to the statues, they become the living embodiment of our ancestors.\" The moai have large empty eye sockets. According to legend, when \"eyes\" made of bright stones and coral are inserted, the moai come to life.",
+                ja: "代表団の一員はこう説明しました。「博物館にとって、ホア・ハカナナイアは単なる見世物にすぎません。しかし私たちにとって、彼は家族の一員なのです。像に目が入れられると、それは私たちの祖先の生きた体現となるのです。」モアイには大きな空洞の眼窩があります。伝説によると、輝く石とサンゴで作られた「目」がはめ込まれると、モアイに命が吹き込まれるといいます。"
+            },
+            {
+                id: 7,
+                secDivider: false,
+                en: "The leader of the delegation told the museum, \"Hoa Hakananai'a has been our ambassador to Great Britain for 150 years. It's time to let him come home. We will make a new moai and send him to you.\"",
+                ja: "代表団のリーダーは博物館にこう告げました。「ホア・ハカナナイアは150年間、イギリスへの私たちの大使を務めてきました。もう彼を家に帰す時です。私たちが新しいモアイを作って、あなた方に送りましょう。」"
+            },
+            {
+                id: 8,
+                secDivider: true,
+                en: "The British Museum welcomed the delegation and discussed their proposal. In the end, the museum offered to let Hoa Hakananai'a return, but only as a loan. They refused to give it back permanently.",
+                ja: "大英博物館は代表団を歓迎し、彼らの提案について話し合いました。最終的に、博物館はホア・ハカナナイアを戻すことを提案しましたが、それはあくまで「貸与」としてのものでした。永久に返還することは拒否したのです。"
+            },
+            {
+                id: 9,
+                secDivider: false,
+                en: "The museum did not deny that the moai had been taken without the islanders' permission, so why didn't they immediately agree to return it?",
+                ja: "博物館は、そのモアイが島民の許可なく持ち去られたことを否定しませんでした。それなのに、なぜすぐに返還することに同意しなかったのでしょうか？"
+            },
+            {
+                id: 10,
+                secDivider: false,
+                en: "From the point of view of the museum, there are good reasons to keep the statue. Since Easter Island does not have the security and controlled environmental conditions that the British Museum has, the statue is safer in London. The statue can now be seen by many more people than on a remote island. Scholars have easier access to the statue. Moreover, some people argue that the moai deserves to be a world heritage object.",
+                ja: "博物館の観点からすると、像を保管し続けるもっともな理由があります。イースター島には大英博物館のような警備や管理された環境条件がないため、像はロンドンにある方が安全なです。また、遠く離れた島にあるよりも、今の方がはるかに多くの人々に見てもらうことができます。学者も像に容易にアクセスできます。さらに、モアイは世界遺産としての対象物に値すると主張する人もいます。"
+            },
+            {
+                id: 11,
+                secDivider: false,
+                en: "These reasons make sense. However, the fact remains that Hoa Hakananai'a was taken without permission and is still kept against the people's will. So, many people—not only the Rapa Nui—question the museum's reasoning.",
+                ja: "これらの理由は理にかなっています。しかし、ホア・ハカナナイアが許可なく持ち去られ、今も人々の意思に反して保管され続けているという事実は変わりません。そのため、ラパ・ヌイの人々だけでなく、多くの人々が博物館の理由づけに疑問を抱いているのです。"
+            },
+            {
+                id: 12,
+                secDivider: true,
+                en: "Critics say that the real reason the British Museum refuses to return the Rapa Nui's Lost Friend is quite different.",
+                ja: "批評家たちは、大英博物館がラパ・ヌイの「失われた友」の返還を拒む本当の理由は全く別のところにあると言います。"
+            },
+            {
+                id: 13,
+                secDivider: false,
+                en: "Hoa Hakananai'a is not the only artwork that was taken without permission. The British Museum got many of its artworks during the colonial period (the late 16th through the early 20th century). The list includes the Parthenon Marbles from Greece, the Rosetta Stone from Egypt, and the Benin Bronzes from present-day Nigeria. And then there are some 23,000 Chinese artworks. The owners are asking for the return of their stolen treasures. If the museum returns the Lost Friend, it would set a precedent.",
+                ja: "許可なく持ち去られた美術品はホア・ハカナナイアだけではありません。大英博物館は植民地時代（16世紀後半から20世紀初頭）に多くの美術品を手に入れました。そのリストには、ギリシャのパルテノン・マーブル、エジプトのロゼッタ・ストーン、現在のナイジェリアからのベニン・ブロンズなどが含まれます。さらに約2万3,000点もの中国の美術品もあります。元の所有者たちは盗まれた宝の返還を求めています。もし博物館が「失われた友」を返還すれば、それが前例となってしまうのです。"
+            },
+            {
+                id: 14,
+                secDivider: false,
+                en: "Museums all over the world face a similar problem. Who is the rightful owner of works of art that are hundreds or even thousands of years old? These works are now part of our priceless world heritage. And even if the rightful owners can be found, can they be trusted to keep these works safe? One can argue that great art belongs to the entire world and should be displayed where it can be safely viewed by the largest number of people.",
+                ja: "世界中の博物館が同様の問題に直面しています。何百年、あるいは何千年も前の芸術作品の正当な所有者は誰なのでしょうか？これらの作品は今や私たちの非常に貴重な世界遺産の一部です。そして、たとえ正当な所有者が見つかったとしても、これらの作品を安全に保管することを任せられるでしょうか？偉大な芸術は世界全体に属しており、最も多くの人々が安全に鑑賞できる場所に展示されるべきだと主張することもできます。"
+            },
+            {
+                id: 15,
+                secDivider: false,
+                en: "However, for the Rapa Nui people, these questions are less important than the simple human desire to bring home their lost family member, their Lost Friend.",
+                ja: "しかし、ラパ・ヌイの人々にとって、こうした問いは、失われた家族の一員、すなわち彼らの「失われた友」を家に連れ帰りたいという単純な人間的願望に比べれば、それほど重要ではないのです。"
+            }
+        ];
+
+        // 書き込みメモと表示状態の管理
+        let paragraphNotes = JSON.parse(localStorage.getItem('lesson9_notes') || '{}');
+        let paragraphMarkers = JSON.parse(localStorage.getItem('lesson9_markers') || '{}');
+        let allJaVisible = false;
+        let allNotesVisible = false;
+
+        // 手書きキャンバス用の状態管理
+        let isDrawMode = false;
+        let isDrawing = false;
+        let drawTool = 'pen'; // 'pen' | 'highlighter' | 'eraser'
+        let drawColor = '#1f2937';
+        let drawSize = Number(localStorage.getItem('lesson9_draw_size')) || 3;
+        let lastPoint = null;
+        let startPoint = null;
+        let holdTimer = null;
+        let isSnappedToLine = false;
+        let canvasSnapshot = null;
+        let canvas, ctx;
+
+        // --- 初期化 ---
+        window.onload = function () {
+            lucide.createIcons();
+            updateMasteredUI();
+            renderCard();
+            renderVocabList();
+            renderReading();
+            renderQuiz();
+            initCanvas();
+            setDrawSize(drawSize);
+        };
+
+        // --- タブ切り替え ---
+        function switchTab(tab) {
+            ['vocab', 'reading', 'quiz'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('border-white', 'text-white');
+                btn.classList.add('border-transparent', 'text-emerald-100');
+            });
+            document.getElementById(`section-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            activeBtn.classList.remove('border-transparent', 'text-emerald-100');
+            activeBtn.classList.add('border-white', 'text-white');
+            if (tab === 'reading') {
+                setTimeout(resizeCanvas, 50);
+            }
+        }
+
+        function renderCard() {
+            if (filteredVocab.length === 0) return;
+            const item = filteredVocab[currentCardIndex];
+            document.getElementById('card-progress').textContent = `${currentCardIndex + 1} / ${filteredVocab.length}`;
+            document.getElementById('card-sec-badge').textContent = `Section ${item.sec}`;
+            document.getElementById('card-pos').textContent = item.pos;
+            document.getElementById('card-word').textContent = item.word;
+            document.getElementById('card-pron').textContent = item.pron || ' ';
+            document.getElementById('card-meaning').textContent = item.meaning;
+
+            const noteEl = document.getElementById('card-note');
+            if (item.note) {
+                noteEl.textContent = item.note;
+                noteEl.classList.remove('hidden');
+            } else {
+                noteEl.classList.add('hidden');
+            }
+
+            const btnMastered = document.getElementById('btn-mastered');
+            if (masteredSet.has(item.id)) {
+                btnMastered.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-emerald-600 text-white shadow-sm font-semibold flex items-center justify-center space-x-2 hover:bg-emerald-700 active:scale-95 transition';
+                btnMastered.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5"></i><span>習得済み</span>`;
+            } else {
+                btnMastered.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-white shadow-sm border border-gray-200 text-gray-700 font-semibold flex items-center justify-center space-x-2 hover:bg-gray-50 active:scale-95 transition';
+                btnMastered.innerHTML = `<i data-lucide="check" class="w-5 h-5"></i><span>覚えた！</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            updateCardFlip();
+        }
+
+        function updateCardFlip() {
+            const inner = document.getElementById('flashcard-inner');
+            if (isFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function nextCard() {
+            isFlipped = false;
+            updateCardFlip();
+            setTimeout(() => {
+                currentCardIndex = (currentCardIndex + 1) % filteredVocab.length;
+                renderCard();
+            }, 150);
+        }
+
+        function prevCard() {
+            isFlipped = false;
+            updateCardFlip();
+            setTimeout(() => {
+                currentCardIndex = (currentCardIndex - 1 + filteredVocab.length) % filteredVocab.length;
+                renderCard();
+            }, 150);
+        }
+
+        function shuffleCards() {
+            for (let i = filteredVocab.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [filteredVocab[i], filteredVocab[j]] = [filteredVocab[j], filteredVocab[i]];
+            }
+            currentCardIndex = 0;
+            isFlipped = false;
+            updateCardFlip();
+            renderCard();
+        }
+
+        function toggleMastered(idOverride = null) {
+            const id = idOverride !== null ? idOverride : filteredVocab[currentCardIndex].id;
+            if (masteredSet.has(id)) {
+                masteredSet.delete(id);
+            } else {
+                masteredSet.add(id);
+            }
+            localStorage.setItem('lesson9_mastered', JSON.stringify([...masteredSet]));
+            updateMasteredUI();
+            renderCard();
+            renderVocabList();
+        }
+
+        function updateMasteredUI() {
+            document.getElementById('mastered-count').textContent = masteredSet.size;
+            document.getElementById('total-vocab-count').textContent = vocabData.length;
+        }
+
+        function renderVocabList() {
+            const tbody = document.getElementById('vocab-table-body');
+            tbody.innerHTML = filteredVocab.map(item => {
+                const isDone = masteredSet.has(item.id);
+                return `
+                    <tr class="hover:bg-gray-50 transition ${isDone ? 'bg-emerald-50/40' : ''}">
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="toggleMastered(${item.id})" class="w-6 h-6 rounded-full border flex items-center justify-center mx-auto transition ${isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-gray-300 text-transparent hover:border-emerald-400'}">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </td>
+                        <td class="py-3 px-4 text-xs font-semibold text-gray-400">Sec ${item.sec}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-gray-800">${item.word}</div>
+                            <div class="text-xs text-gray-400 font-mono">${item.pron}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-gray-500">${item.pos}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-medium text-gray-800">${item.meaning}</div>
+                            ${item.note ? `<div class="text-xs text-gray-500 mt-0.5">${item.note}</div>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // --- WPMタイマーロジック ---
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('btn-timer');
+            if (isTimerRunning) {
+                // ストップ & 計算
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>再開</span>`;
+                btn.classList.replace('bg-red-600', 'bg-emerald-600');
+                btn.classList.replace('hover:bg-red-700', 'hover:bg-emerald-700');
+                showWpmResult();
+            } else {
+                // スタート
+                document.getElementById('wpm-result').classList.add('hidden');
+                isTimerRunning = true;
+                btn.innerHTML = `<i data-lucide="square" class="w-4 h-4"></i><span>ストップ</span>`;
+                btn.classList.replace('bg-emerald-600', 'bg-red-600');
+                btn.classList.replace('hover:bg-emerald-700', 'hover:bg-red-700');
+                timerInterval = setInterval(() => {
+                    secondsElapsed++;
+                    document.getElementById('timer-display').textContent = formatTime(secondsElapsed);
+                }, 1000);
+            }
+            lucide.createIcons();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            secondsElapsed = 0;
+            document.getElementById('timer-display').textContent = '00:00';
+            document.getElementById('wpm-result').classList.add('hidden');
+            const btn = document.getElementById('btn-timer');
+            btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>スタート</span>`;
+            btn.classList.remove('bg-red-600', 'hover:bg-red-700');
+            btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+            lucide.createIcons();
+        }
+
+        function showWpmResult() {
+            if (secondsElapsed === 0) return;
+            const wpm = Math.round((APPROX_WORDS / secondsElapsed) * 60);
+            document.getElementById('wpm-score').textContent = wpm;
+            document.getElementById('wpm-seconds').textContent = secondsElapsed;
+
+            let rank = '';
+            if (secondsElapsed <= 300) rank = '（約150 w/m 相当・とても速い！）';
+            else if (secondsElapsed <= 400) rank = '（約125 w/m 相当・速い！）';
+            else if (secondsElapsed <= 500) rank = '（約100 w/m 相当・目標クリア！）';
+            else if (secondsElapsed <= 600) rank = '（約80 w/m 相当・標準）';
+            else rank = '（約70 w/m 相当・じっくり読めました）';
+
+            document.getElementById('wpm-rank').textContent = rank;
+            document.getElementById('wpm-result').classList.remove('hidden');
+        }
+
+        // --- TF問題ロジック ---
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            if (!container) return;
+
+            container.innerHTML = quizData.map((q, index) => {
+                const userAns = quizAnswers[q.id];
+                const isAnswered = userAns !== undefined;
+                const isCorrect = isAnswered && userAns === q.answer;
+
+                return `
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border ${isAnswered ? (isCorrect ? 'border-emerald-300 bg-emerald-50/20' : 'border-red-300 bg-red-50/20') : 'border-gray-100'} space-y-3 transition">
+                        <div class="flex items-start gap-3">
+                            <span class="bg-gray-100 text-gray-600 text-xs font-bold px-2.5 py-1 rounded-full shrink-0 mt-0.5">Q${index + 1}</span>
+                            <p class="text-sm sm:text-base font-medium text-gray-800 leading-relaxed">${q.question}</p>
+                        </div>
+                        <div class="flex items-center gap-3 pl-9">
+                            <button onclick="answerQuiz(${q.id}, true)" class="px-5 py-2 rounded-xl text-sm font-bold border transition ${userAns === true ? (q.answer === true ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-red-500 text-white border-red-500') : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-emerald-50 hover:border-emerald-300'}">
+                                T (True)
+                            </button>
+                            <button onclick="answerQuiz(${q.id}, false)" class="px-5 py-2 rounded-xl text-sm font-bold border transition ${userAns === false ? (q.answer === false ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-red-500 text-white border-red-500') : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-emerald-50 hover:border-emerald-300'}">
+                                F (False)
+                            </button>
+                        </div>
+                        ${isAnswered ? `
+                            <div class="ml-9 p-3 rounded-xl text-xs sm:text-sm leading-relaxed ${isCorrect ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'}">
+                                <div class="font-bold mb-1">${isCorrect ? '正解！' : '不正解…'}</div>
+                                <div>${q.explanation}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const score = quizData.reduce((acc, q) => acc + (quizAnswers[q.id] === q.answer ? 1 : 0), 0);
+            const scoreEl = document.getElementById('quiz-score');
+            if (scoreEl) scoreEl.textContent = score;
+        }
+
+        function answerQuiz(id, value) {
+            quizAnswers[id] = value;
+            renderQuiz();
+        }
+
+        function resetQuiz() {
+            quizAnswers = {};
+            renderQuiz();
+        }
+
+        // --- 本文（和訳＆書き込みメモ＆マーカー）ロジック ---
+        function applyMarkersToText(paragraphId, text) {
+            const markers = paragraphMarkers[paragraphId] || [];
+            if (markers.length === 0) return text;
+
+            const colorClasses = {
+                yellow: 'bg-yellow-200/80 text-gray-900 border-b-2 border-yellow-400',
+                pink: 'bg-pink-200/80 text-gray-900 border-b-2 border-pink-400',
+                blue: 'bg-sky-200/80 text-gray-900 border-b-2 border-sky-400'
+            };
+
+            let result = text;
+            // 長いフレーズから先に置換してネストの崩れを防ぐ
+            const sorted = [...markers].sort((a, b) => b.text.length - a.text.length);
+            sorted.forEach((m) => {
+                const escaped = m.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const cls = colorClasses[m.color] || colorClasses.yellow;
+                result = result.replace(
+                    new RegExp(escaped),
+                    `<mark onclick="removeMarker(${paragraphId}, '${m.id}')" title="タップしてマーカーを削除" class="cursor-pointer rounded px-0.5 transition hover:opacity-75 ${cls}">${m.text}</mark>`
+                );
+            });
+            return result;
+        }
+
+        function renderReading() {
+            const container = document.getElementById('reading-paragraphs');
+            if (!container) return;
+
+            container.innerHTML = readingParagraphs.map(p => {
+                const savedNote = paragraphNotes[p.id] || '';
+                const hasNote = savedNote.trim().length > 0;
+                const markedEn = applyMarkersToText(p.id, p.en);
+                return `
+                    ${p.secDivider ? '<hr class="border-gray-100 my-6">' : ''}
+                    <div class="group space-y-2.5" data-paragraph-id="${p.id}">
+                        <p class="leading-relaxed text-gray-800 select-text" data-p-id="${p.id}">${markedEn}</p>
+                        
+                        <!-- 段落ごとのコントロールボタン -->
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button onclick="toggleJa(${p.id})" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 transition flex items-center space-x-1">
+                                <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                                <span id="ja-btn-text-${p.id}">和訳</span>
+                            </button>
+                            <button onclick="toggleNote(${p.id})" class="text-xs font-medium px-2.5 py-1 rounded-lg ${hasNote ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'} hover:bg-amber-50 hover:text-amber-700 transition flex items-center space-x-1">
+                                <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>
+                                <span>メモ${hasNote ? ' (記入済)' : ''}</span>
+                            </button>
+                        </div>
+
+                        <!-- 日本語訳エリア -->
+                        <div id="ja-box-${p.id}" class="ja-box ${allJaVisible ? '' : 'hidden'} p-3.5 bg-emerald-50/70 border-l-4 border-emerald-500 rounded-r-xl text-sm text-emerald-950 leading-relaxed">
+                            ${p.ja}
+                        </div>
+
+                        <!-- 書き込みメモエリア -->
+                        <div id="note-box-${p.id}" class="note-box ${allNotesVisible ? '' : 'hidden'}">
+                            <textarea
+                                oninput="saveNote(${p.id}, this.value)"
+                                rows="2"
+                                placeholder="この段落のメモ・文法ポイント・気になる単語などを自由に書き込めます（自動保存）..."
+                                class="w-full p-3 text-sm bg-amber-50/60 border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 text-gray-700 placeholder-amber-400/80 resize-y"
+                            >${savedNote}</textarea>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function toggleJa(id) {
+            const box = document.getElementById(`ja-box-${id}`);
+            if (box) box.classList.toggle('hidden');
+            setTimeout(resizeCanvas, 50);
+        }
+
+        function toggleNote(id) {
+            const box = document.getElementById(`note-box-${id}`);
+            if (box) {
+                box.classList.toggle('hidden');
+                if (!box.classList.contains('hidden')) {
+                    const ta = box.querySelector('textarea');
+                    if (ta) ta.focus();
+                }
+            }
+            setTimeout(resizeCanvas, 50);
+        }
+
+        function toggleAllTranslations() {
+            allJaVisible = !allJaVisible;
+            document.querySelectorAll('.ja-box').forEach(box => {
+                if (allJaVisible) box.classList.remove('hidden');
+                else box.classList.add('hidden');
+            });
+            const btn = document.getElementById('btn-toggle-all-ja');
+            btn.querySelector('span').textContent = allJaVisible ? 'すべての和訳を隠す' : 'すべての和訳を表示';
+            setTimeout(resizeCanvas, 50);
+        }
+
+        function toggleAllNotes() {
+            allNotesVisible = !allNotesVisible;
+            document.querySelectorAll('.note-box').forEach(box => {
+                if (allNotesVisible) box.classList.remove('hidden');
+                else box.classList.add('hidden');
+            });
+            const btn = document.getElementById('btn-toggle-all-notes');
+            btn.querySelector('span').textContent = allNotesVisible ? 'メモ欄をすべて閉じる' : 'メモ欄をすべて開く';
+            setTimeout(resizeCanvas, 50);
+        }
+
+        function saveNote(id, value) {
+            paragraphNotes[id] = value;
+            localStorage.setItem('lesson9_notes', JSON.stringify(paragraphNotes));
+        }
+
+        // --- 手書きノート（フリーハンド描画）ロジック ---
+        function initCanvas() {
+            canvas = document.getElementById('note-canvas');
+            if (!canvas) return;
+            ctx = canvas.getContext('2d');
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            };
+
+            const startDraw = (e) => {
+                if (!isDrawMode) return;
+                // 指（touch）の場合は描画せず、スクロールや操作を優先する
+                if (e.pointerType === 'touch') return;
+                if (e.cancelable) e.preventDefault();
+                isDrawing = true;
+                isSnappedToLine = false;
+                clearTimeout(holdTimer);
+
+                const pos = getPos(e);
+                startPoint = pos;
+                lastPoint = pos;
+
+                // 直線スナップ時の描き直し用に現在のキャンバス状態を保存
+                canvasSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, drawSize / 2, 0, Math.PI * 2);
+                if (drawTool === 'eraser') {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.fill();
+                } else {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.fillStyle = drawColor;
+                    ctx.fill();
+                }
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            };
+
+            const drawStraightLine = (from, to) => {
+                if (!canvasSnapshot) return;
+                ctx.putImageData(canvasSnapshot, 0, 0);
+                ctx.beginPath();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = drawSize;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = drawColor;
+                ctx.moveTo(from.x, from.y);
+                ctx.lineTo(to.x, to.y);
+                ctx.stroke();
+            };
+
+            const draw = (e) => {
+                if (!isDrawing || !isDrawMode) return;
+                if (e.pointerType === 'touch') return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPos(e);
+
+                // 既に直線モードに入っている場合は始点から現在位置までを直線で再描画
+                if (isSnappedToLine && drawTool !== 'eraser') {
+                    drawStraightLine(startPoint, pos);
+                    lastPoint = pos;
+                    return;
+                }
+
+                // 一定距離以上動いたら「停止タイマー」をリセット
+                const dist = lastPoint ? Math.hypot(pos.x - lastPoint.x, pos.y - lastPoint.y) : 0;
+                if (dist > 3) {
+                    clearTimeout(holdTimer);
+                    if (drawTool !== 'eraser') {
+                        holdTimer = setTimeout(() => {
+                            const totalDist = Math.hypot(pos.x - startPoint.x, pos.y - startPoint.y);
+                            if (isDrawing && totalDist > 15) {
+                                isSnappedToLine = true;
+                                drawStraightLine(startPoint, pos);
+                            }
+                        }, 450);
+                    }
+                }
+
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = drawSize;
+
+                if (drawTool === 'eraser') {
+                    ctx.globalCompositeOperation = 'destination-out';
+                } else {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = drawColor;
+                }
+
+                // 中点を使った2次ベジェ曲線でなめらかに補間
+                if (lastPoint) {
+                    const midX = (lastPoint.x + pos.x) / 2;
+                    const midY = (lastPoint.y + pos.y) / 2;
+                    ctx.quadraticCurveTo(lastPoint.x, lastPoint.y, midX, midY);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(midX, midY);
+                }
+                lastPoint = pos;
+            };
+
+            const endDraw = () => {
+                if (!isDrawing) return;
+                clearTimeout(holdTimer);
+                isDrawing = false;
+                if (!isSnappedToLine && lastPoint) {
+                    ctx.lineTo(lastPoint.x, lastPoint.y);
+                    ctx.stroke();
+                }
+                lastPoint = null;
+                startPoint = null;
+                isSnappedToLine = false;
+                canvasSnapshot = null;
+                ctx.closePath();
+                saveCanvas();
+            };
+
+            // Pointer Events に統一することで pen / touch / mouse を判別
+            canvas.addEventListener('pointerdown', startDraw);
+            canvas.addEventListener('pointermove', draw);
+            window.addEventListener('pointerup', endDraw);
+            window.addEventListener('pointercancel', endDraw);
+
+            // iPad等のSafariでペンシルの上下移動が画面スクロールに奪われるのを防ぐ
+            const preventStylusScroll = (e) => {
+                if (!isDrawMode) return;
+                if (e.touches && Array.from(e.touches).some(t => t.touchType === 'stylus')) {
+                    if (e.cancelable) e.preventDefault();
+                }
+            };
+            canvas.addEventListener('touchstart', preventStylusScroll, { passive: false });
+            canvas.addEventListener('touchmove', preventStylusScroll, { passive: false });
+
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        function resizeCanvas() {
+            const paper = document.getElementById('reading-paper');
+            if (!canvas || !paper || paper.offsetWidth === 0) return;
+
+            const newWidth = paper.offsetWidth;
+            const newHeight = paper.offsetHeight;
+            if (canvas.width === newWidth && canvas.height === newHeight) return;
+
+            // 既存の描画内容を退避
+            const tempData = canvas.width > 0 && canvas.height > 0 ? canvas.toDataURL() : null;
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+
+            // 保存された画像があれば復元
+            const saved = localStorage.getItem('lesson9_canvas') || tempData;
+            if (saved) {
+                const img = new Image();
+                img.onload = () => ctx.drawImage(img, 0, 0);
+                img.src = saved;
+            }
+        }
+
+        function toggleDrawMode() {
+            isDrawMode = !isDrawMode;
+            const toolbar = document.getElementById('draw-toolbar');
+            const btn = document.getElementById('btn-toggle-draw');
+
+            if (isDrawMode) {
+                toolbar.classList.remove('hidden');
+                canvas.classList.remove('pointer-events-none');
+                canvas.classList.add('cursor-crosshair');
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white border border-indigo-600 transition flex items-center space-x-1.5 shadow-sm';
+                selectionToolbar.classList.add('hidden');
+                resizeCanvas();
+            } else {
+                toolbar.classList.add('hidden');
+                canvas.classList.add('pointer-events-none');
+                canvas.classList.remove('cursor-crosshair');
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center space-x-1.5';
+            }
+        }
+
+        function setDrawTool(tool, color) {
+            drawTool = tool;
+            if (color) drawColor = color;
+            // ツールごとの標準的な太さに自動調整
+            if (tool === 'highlighter') setDrawSize(18);
+            else if (tool === 'eraser') setDrawSize(24);
+            else if (tool === 'pen' && drawSize > 12) setDrawSize(3);
+
+            document.querySelectorAll('.draw-tool-btn').forEach(b => {
+                b.classList.remove('border-indigo-500');
+                b.classList.add('border-transparent');
+            });
+            if (event && event.currentTarget) {
+                event.currentTarget.classList.remove('border-transparent');
+                event.currentTarget.classList.add('border-indigo-500');
+            }
+        }
+
+        function setDrawSize(size) {
+            drawSize = Number(size);
+            localStorage.setItem('lesson9_draw_size', drawSize);
+            const slider = document.getElementById('draw-size-slider');
+            const label = document.getElementById('draw-size-label');
+            if (slider) slider.value = drawSize;
+            if (label) label.textContent = `${drawSize}px`;
+
+            // プリセットボタンのハイライト更新
+            document.querySelectorAll('.size-preset-btn').forEach(btn => {
+                if (Number(btn.dataset.size) === drawSize) {
+                    btn.className = 'size-preset-btn px-1.5 py-0.5 rounded-md text-xs font-medium bg-indigo-600 text-white transition';
+                } else {
+                    btn.className = 'size-preset-btn px-1.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 hover:bg-indigo-100 transition';
+                }
+            });
+        }
+
+        function saveCanvas() {
+            if (!canvas) return;
+            try {
+                localStorage.setItem('lesson9_canvas', canvas.toDataURL());
+            } catch (e) {
+                // 容量超過などの場合は無視
+            }
+        }
+
+        function clearCanvas() {
+            if (!canvas || !ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            localStorage.removeItem('lesson9_canvas');
+        }
+
+        function toggleNote(id) {
+            const box = document.getElementById(`note-box-${id}`);
+            if (box) {
+                box.classList.toggle('hidden');
+                if (!box.classList.contains('hidden')) {
+                    const ta = box.querySelector('textarea');
+                    if (ta) ta.focus();
+                }
+            }
+        }
+
+        function toggleAllTranslations() {
+            allJaVisible = !allJaVisible;
+            document.querySelectorAll('.ja-box').forEach(box => {
+                if (allJaVisible) box.classList.remove('hidden');
+                else box.classList.add('hidden');
+            });
+            const btn = document.getElementById('btn-toggle-all-ja');
+            btn.querySelector('span').textContent = allJaVisible ? 'すべての和訳を隠す' : 'すべての和訳を表示';
+        }
+
+        function toggleAllNotes() {
+            allNotesVisible = !allNotesVisible;
+            document.querySelectorAll('.note-box').forEach(box => {
+                if (allNotesVisible) box.classList.remove('hidden');
+                else box.classList.add('hidden');
+            });
+            const btn = document.getElementById('btn-toggle-all-notes');
+            btn.querySelector('span').textContent = allNotesVisible ? 'メモ欄をすべて閉じる' : 'メモ欄をすべて開く';
+        }
+
+        function saveNote(id, value) {
+            paragraphNotes[id] = value;
+            localStorage.setItem('lesson9_notes', JSON.stringify(paragraphNotes));
+        }
+
+        function addMarker(color) {
+            if (!currentSelectedText || !currentSelectedParagraphId) return;
+            const list = paragraphMarkers[currentSelectedParagraphId] || [];
+            // 同じ文字列が既にあれば色を更新、なければ追加
+            const existing = list.find(m => m.text === currentSelectedText);
+            if (existing) {
+                existing.color = color;
+            } else {
+                list.push({
+                    id: String(Date.now()),
+                    text: currentSelectedText,
+                    color: color
+                });
+            }
+            paragraphMarkers[currentSelectedParagraphId] = list;
+            localStorage.setItem('lesson9_markers', JSON.stringify(paragraphMarkers));
+            selectionToolbar.classList.add('hidden');
+            window.getSelection().removeAllRanges();
+            renderReading();
+        }
+
+        function removeMarker(paragraphId, markerId) {
+            const list = paragraphMarkers[paragraphId] || [];
+            paragraphMarkers[paragraphId] = list.filter(m => m.id !== markerId);
+            localStorage.setItem('lesson9_markers', JSON.stringify(paragraphMarkers));
+            renderReading();
+        }
+        // --- 選択部分の和訳＆マーカー（Gemini API）ロジック ---
+        let currentSelectedText = '';
+        let currentSelectedParagraphId = null;
+        const selectionToolbar = document.getElementById('selection-toolbar');
+        const translateBtn = document.getElementById('selection-translate-btn');
+
+        function handleTextSelection() {
+            const readingSection = document.getElementById('section-reading');
+            if (isDrawMode || readingSection.classList.contains('hidden')) {
+                selectionToolbar.classList.add('hidden');
+                return;
+            }
+
+            const selection = window.getSelection();
+            const text = selection ? selection.toString().trim() : '';
+
+            // 選択テキストが存在し、英語を含み、短すぎない/長すぎない場合のみメニュー表示
+            if (text.length >= 2 && text.length <= 600 && /[a-zA-Z]/.test(text)) {
+                const container = document.getElementById('reading-paragraphs');
+                if (container && container.contains(selection.anchorNode)) {
+                    const pEl = selection.anchorNode.nodeType === 1
+                        ? selection.anchorNode.closest('[data-p-id]')
+                        : selection.anchorNode.parentElement?.closest('[data-p-id]');
+
+                    if (pEl) {
+                        currentSelectedText = text;
+                        currentSelectedParagraphId = Number(pEl.dataset.pId);
+                        const rect = selection.getRangeAt(0).getBoundingClientRect();
+                        // 選択した部分の「下」に表示
+                        const toolbarHeight = 42;
+                        const top = Math.min(window.innerHeight - toolbarHeight - 12, rect.bottom + 8);
+                        const left = Math.min(window.innerWidth - 190, Math.max(12, rect.left + (rect.width / 2) - 85));
+                        selectionToolbar.style.top = `${top}px`;
+                        selectionToolbar.style.left = `${left}px`;
+                        selectionToolbar.classList.remove('hidden');
+                        return;
+                    }
+                }
+            }
+            selectionToolbar.classList.add('hidden');
+        }
+
+        // PC（マウス）・スマホ（タッチ）両方の選択に対応
+        document.addEventListener('mouseup', () => setTimeout(handleTextSelection, 10));
+        document.addEventListener('touchend', () => setTimeout(handleTextSelection, 150));
+        document.addEventListener('scroll', () => selectionToolbar.classList.add('hidden'));
+
+        translateBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!currentSelectedText) return;
+            selectionToolbar.classList.add('hidden');
+            openSelectionModal(currentSelectedText);
+        });
+
+        function openSelectionModal(text) {
+            document.getElementById('selected-en-text').textContent = text;
+            const resultEl = document.getElementById('selected-ja-result');
+            resultEl.className = 'text-sm text-gray-800 bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-100 leading-relaxed min-h-[72px] flex items-center justify-center';
+            resultEl.innerHTML = `<div class="flex items-center space-x-2 text-emerald-700"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>和訳を生成中...</span></div>`;
+            document.getElementById('selection-translate-modal').classList.remove('hidden');
+            lucide.createIcons();
+
+            fetchSelectionTranslation(text);
+        }
+
+        function closeSelectionModal() {
+            document.getElementById('selection-translate-modal').classList.add('hidden');
+        }
+
+        async function fetchSelectionTranslation(text) {
+            const resultEl = document.getElementById('selected-ja-result');
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = "あなたは高校生向けの親切な英語講師です。与えられた英文（単語・熟語・フレーズ・文）の自然な日本語訳を最初に簡潔に提示し、必要に応じて重要な単語の意味や文法のポイントを1〜2行で分かりやすく補足してください。";
+            const payload = {
+                contents: [{ parts: [{ text: `以下の英文を和訳してください:\n"${text}"` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let i = 0; i <= delays.length; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (reply) {
+                        resultEl.className = 'text-sm text-gray-800 bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-100 leading-relaxed whitespace-pre-wrap';
+                        resultEl.textContent = reply.trim();
+                        return;
+                    }
+                    throw new Error('Empty response');
+                } catch (err) {
+                    if (i === delays.length) {
+                        resultEl.className = 'text-sm text-red-700 bg-red-50 p-3.5 rounded-xl border border-red-200 leading-relaxed';
+                        resultEl.textContent = '和訳の取得に失敗しました。しばらくしてからもう一度お試しください。';
+                    } else {
+                        await new Promise(res => setTimeout(res, delays[i]));
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
