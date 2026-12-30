@@ -213,6 +213,17 @@
                         <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
                         <span>書き込みモード</span>
                     </button>
+                    <div class="flex items-center space-x-1.5 ml-auto">
+                        <button onclick="exportNtFile()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition flex items-center space-x-1.5" title="書き込みやメモを.ntファイルとして保存">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>.nt保存</span>
+                        </button>
+                        <button onclick="triggerImportNtFile()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 transition flex items-center space-x-1.5" title=".ntファイルを読み込んで復元">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>.nt読込</span>
+                        </button>
+                        <input type="file" id="import-nt-input" accept=".nt,.json" class="hidden" onchange="importNtFile(event)">
+                    </div>
                 </div>
                 <!-- 手書きツールバー（書き込みモード時のみ表示） -->
                 <div id="draw-toolbar" class="hidden mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
@@ -1192,6 +1203,116 @@
             if (!canvas || !ctx) return;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             localStorage.removeItem('lesson9_canvas');
+        }
+
+        // --- .ntファイルの保存（エクスポート）＆読み込み（インポート） ---
+        function exportNtFile() {
+            const payload = {
+                version: 1,
+                app: 'Lesson 9: Our Lost Friend',
+                exportedAt: new Date().toISOString(),
+                data: {
+                    canvas: canvas ? canvas.toDataURL() : localStorage.getItem('lesson9_canvas'),
+                    notes: paragraphNotes,
+                    markers: paragraphMarkers,
+                    mastered: [...masteredSet],
+                    drawSize: drawSize
+                }
+            };
+
+            const jsonStr = JSON.stringify(payload, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lesson9_note_${new Date().toISOString().slice(0, 10)}.nt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function triggerImportNtFile() {
+            const input = document.getElementById('import-nt-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function importNtFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const data = parsed.data || parsed;
+
+                    // メモの復元
+                    if (data.notes && typeof data.notes === 'object') {
+                        paragraphNotes = data.notes;
+                        localStorage.setItem('lesson9_notes', JSON.stringify(paragraphNotes));
+                    }
+
+                    // マーカーの復元
+                    if (data.markers && typeof data.markers === 'object') {
+                        paragraphMarkers = data.markers;
+                        localStorage.setItem('lesson9_markers', JSON.stringify(paragraphMarkers));
+                    }
+
+                    // 習得済み単語の復元
+                    if (Array.isArray(data.mastered)) {
+                        masteredSet = new Set(data.mastered);
+                        localStorage.setItem('lesson9_mastered', JSON.stringify([...masteredSet]));
+                        updateMasteredUI();
+                        renderCard();
+                        renderVocabList();
+                    }
+
+                    // ペンの太さの復元
+                    if (data.drawSize) {
+                        setDrawSize(data.drawSize);
+                    }
+
+                    // 本文を再描画してから手書きキャンバスを復元
+                    renderReading();
+                    if (data.canvas) {
+                        localStorage.setItem('lesson9_canvas', data.canvas);
+                        setTimeout(() => {
+                            if (canvas && ctx) {
+                                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                                const img = new Image();
+                                img.onload = () => ctx.drawImage(img, 0, 0);
+                                img.src = data.canvas;
+                            }
+                        }, 100);
+                    }
+
+                    showToast('.ntファイルを読み込みました！', 'success');
+                } catch (err) {
+                    showToast('ファイルの読み込みに失敗しました。.ntファイルか確認してください。', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function showToast(message, type = 'success') {
+            const existing = document.getElementById('app-toast');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'app-toast';
+            toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-full shadow-lg text-sm font-bold text-white transition-opacity duration-300 ${type === 'success' ? 'bg-emerald-600' : 'bg-red-600'}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
         }
 
         function toggleNote(id) {
